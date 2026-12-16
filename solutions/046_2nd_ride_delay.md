@@ -63,6 +63,27 @@ WITH moment_users AS (
 SELECT ROUND(AVG(ride_date - lag_ride_date),2) AS average_delay
 FROM rides_cte
 WHERE ride_nr=2;
+
+--Alternative
+WITH ranked_rides AS (
+  SELECT 
+    u.user_id,
+    u.registration_date,
+    r.ride_date,
+    ROW_NUMBER() OVER (
+      PARTITION BY u.user_id 
+      ORDER BY r.ride_date, r.ride_id
+    ) AS rn
+  FROM users u
+  JOIN rides r ON u.user_id = r.user_id
+)
+SELECT 
+  ROUND(AVG(ride_date - registration_date), 2) AS average_delay
+FROM ranked_rides
+WHERE rn = 2
+  AND user_id IN (
+    SELECT user_id FROM ranked_rides WHERE rn = 1 AND ride_date = registration_date
+  );
 ```
 
 ## Notes
