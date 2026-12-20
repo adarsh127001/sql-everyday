@@ -62,6 +62,35 @@ FROM orders
 CROSS JOIN order_counts
 ORDER BY corrected_order_id;
 ```
+## Alternative Solution 1
+
+```sql
+SELECT
+    order_id AS corrected_order_id,
+    CASE 
+        WHEN order_id % 2 <> 0 THEN COALESCE(LEAD(item) OVER (ORDER BY order_id), item)
+        ELSE LAG(item) OVER (ORDER BY order_id)
+    END AS item
+FROM orders
+ORDER BY corrected_order_id ASC;
+
+```
+
+## Alternative Solution 2
+
+```sql
+SELECT
+    CASE 
+        WHEN order_id = COUNT(*) OVER () AND order_id % 2 <> 0 THEN order_id
+        WHEN order_id % 2 <> 0 THEN order_id + 1
+        ELSE order_id - 1
+    END AS corrected_order_id,
+    item
+FROM orders
+ORDER BY corrected_order_id ASC;
+
+
+```
 
 ## Notes
 
